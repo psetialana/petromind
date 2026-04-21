@@ -1,0 +1,51 @@
+version: "3.9"
+
+services:
+  petromind:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: petromind-oil-gas:latest
+    container_name: petromind-app
+    restart: unless-stopped
+    ports:
+      - "8501:8501"
+    environment:
+      # vLLM endpoint — override with your actual values
+      - VLLM_BASE_URL=${VLLM_BASE_URL:-http://host.docker.internal:7009/v1}
+      - VLLM_API_KEY=${VLLM_API_KEY:-not-needed}
+      - VLLM_MODEL_NAME=${VLLM_MODEL_NAME:-default-model}
+      # Search
+      - TAVILY_API_KEY=${TAVILY_API_KEY:-}
+      # Paths (inside container)
+      - DATA_DIR=/app/data
+      - VECTOR_STORE_PATH=/app/data/vector_store.json
+      - UPLOAD_DIR=/app/data/uploads
+      # Embedding
+      - EMBEDDING_MODEL=sentence-transformers/all-MiniLM-L6-v2
+      # RAG
+      - CHUNK_SIZE=512
+      - CHUNK_OVERLAP=64
+      - TOP_K_RESULTS=5
+      # Logging
+      - LOG_LEVEL=INFO
+    volumes:
+      # Persist vector store and uploads between restarts
+      - petromind-data:/app/data
+      # Cache Hugging Face models (avoids re-download on restart)
+      - hf-cache:/root/.cache/huggingface
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8501/_stcore/health')"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 90s
+    extra_hosts:
+      # Allow container to reach vLLM running on the host machine
+      - "host.docker.internal:host-gateway"
+
+volumes:
+  petromind-data:
+    driver: local
+  hf-cache:
+    driver: local
