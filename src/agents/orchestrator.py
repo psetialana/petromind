@@ -48,7 +48,7 @@ Your job is to analyse the user's query and determine an execution plan.
 
 Available agents:
 - DOCUMENT_AGENT: Retrieves information from the uploaded PDF production report using RAG.
-- RESEARCH_AGENT: Searches the internet for real-time data (oil prices, exchange rates, news).
+- CURRENCY_AGENT: Fetches real-time exchange rates (USD to IDR, etc.).
 - MATH_AGENT: Performs mathematical calculations (revenue, totals, unit conversions).
 
 Instructions:
@@ -63,7 +63,7 @@ Example for a revenue query:
 [
   {"step": 1, "agent": "DOCUMENT_AGENT", "task": "Extract total oil production (BBL) for all wells from the document"},
   {"step": 2, "agent": "RESEARCH_AGENT", "task": "Find the current Brent crude oil price in USD per barrel"},
-  {"step": 3, "agent": "RESEARCH_AGENT", "task": "Find the current USD to IDR exchange rate"},
+  {"step": 3, "agent": "CURRENCY_AGENT", "task": "Find the current USD to IDR exchange rate"},
   {"step": 4, "agent": "MATH_AGENT", "task": "Calculate total revenue in IDR using: Total Production × Oil Price × Exchange Rate"}
 ]"""
 
@@ -123,7 +123,8 @@ def _fallback_plan(query: str) -> list[dict[str, Any]]:
     q_lower = query.lower()
 
     needs_doc = any(k in q_lower for k in ["well", "production", "bbl", "barrel", "document", "pdf", "report"])
-    needs_research = any(k in q_lower for k in ["price", "rate", "exchange", "brent", "wti", "usd", "idr", "current"])
+    needs_research = any(k in q_lower for k in ["price", "brent", "wti", "oil", "current"])
+    needs_currency = any(k in q_lower for k in ["rate", "exchange", "kurs", "usd", "idr", "rupiah", "dollar"])
     needs_math = any(k in q_lower for k in ["revenue", "total", "calculate", "compute", "sum", "result"])
 
     plan: list[dict[str, Any]] = []
@@ -133,7 +134,10 @@ def _fallback_plan(query: str) -> list[dict[str, Any]]:
         plan.append({"step": step, "agent": "DOCUMENT_AGENT", "task": f"Find relevant production data for: {query}"})
         step += 1
     if needs_research:
-        plan.append({"step": step, "agent": "RESEARCH_AGENT", "task": f"Search real-time data for: {query}"})
+        plan.append({"step": step, "agent": "RESEARCH_AGENT", "task": f"Search real-time pricing data for: {query}"})
+        step += 1
+    if needs_currency:
+        plan.append({"step": step, "agent": "CURRENCY_AGENT", "task": f"Fetch exchange rates for: {query}"})
         step += 1
     if needs_math:
         plan.append({"step": step, "agent": "MATH_AGENT", "task": f"Calculate: {query}"})

@@ -29,6 +29,7 @@ from src.agents.document_agent import DocumentAgent
 from src.agents.math_agent import MathAgent
 from src.agents.orchestrator import OrchestratorAgent
 from src.agents.research_agent import ResearchAgent
+from src.agents.currency_agent import CurrencyAgent
 from src.core.config import settings
 
 
@@ -49,6 +50,7 @@ class AgentState(TypedDict):
     plan: list[dict[str, Any]]        # Orchestrator step list
     document_context: str             # Accumulated RAG output
     search_results: list[str]         # Accumulated research outputs
+    exchange_rates: list[str]         # Accumulated currency data
     math_result: Optional[str]        # Output from Math Agent
     final_answer: str                 # Composed final response
     agent_logs: list[str]             # Real-time execution trace for UI
@@ -92,12 +94,14 @@ def _node_execute_plan(state: AgentState) -> dict[str, Any]:
     plan: list[dict[str, Any]] = state["plan"]
     doc_context: str = state["document_context"]
     search_results: list[str] = list(state["search_results"])
+    exchange_rates: list[str] = list(state.get("exchange_rates", []))
     math_result: Optional[str] = state["math_result"]
 
     # Lazy-instantiate agents once per graph invocation
     doc_agent = DocumentAgent()
     research_agent = ResearchAgent()
     math_agent = MathAgent()
+    currency_agent = CurrencyAgent()
 
     logs.append(f"⚙️ [Graph] Executing {len(plan)} step(s)…")
 
@@ -129,6 +133,10 @@ def _node_execute_plan(state: AgentState) -> dict[str, Any]:
                     logs,
                 )
 
+            elif agent_name == "CURRENCY_AGENT":
+                result = currency_agent.run(task, logs)
+                exchange_rates.append(f"[Step {step_num} – Currency Agent]\n{result}")
+
             else:
                 logs.append(f"⚠️ [Graph] Unknown agent '{agent_name}' in plan, skipping.")
 
@@ -139,6 +147,7 @@ def _node_execute_plan(state: AgentState) -> dict[str, Any]:
     return {
         "document_context": doc_context,
         "search_results": search_results,
+        "exchange_rates": exchange_rates,
         "math_result": math_result,
         "agent_logs": logs,
     }
@@ -169,6 +178,8 @@ def _node_synthesise(state: AgentState) -> dict[str, Any]:
         context_parts.append(f"**From Production Report:**\n{state['document_context']}")
     if state["search_results"]:
         context_parts.append("**From Internet Research:**\n" + "\n\n".join(state["search_results"]))
+    if state.get("exchange_rates"):
+        context_parts.append("**From Currency Exchange:**\n" + "\n\n".join(state["exchange_rates"]))
 
     if not context_parts:
         return {

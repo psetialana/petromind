@@ -75,6 +75,13 @@ class Settings(BaseSettings):
     # ── Search tool ───────────────────────────────────────────────────────
     tavily_api_key: Optional[str] = Field(default=None, alias="TAVILY_API_KEY")
 
+    # ── Currency API ──────────────────────────────────────────────────────
+    currency_api_url: str = Field(
+        default="https://api.exchangerate-api.com/v4/latest",
+        alias="CURRENCY_API_URL",
+        description="Base URL for the currency exchange rate API.",
+    )
+
     # ── Logging ───────────────────────────────────────────────────────────
     log_level: str = Field(default="INFO", alias="LOG_LEVEL")
 
