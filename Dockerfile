@@ -6,7 +6,8 @@ FROM ghcr.io/astral-sh/uv:python3.11-bookworm-slim AS builder
 WORKDIR /app
 
 # Copy dependency manifest first (better layer caching)
-COPY pyproject.toml ./
+# README.md must be present because pyproject.toml declares it as the readme
+COPY pyproject.toml README.md ./
 COPY .env.example ./.env
 
 # Install all dependencies into /app/.venv
@@ -31,6 +32,7 @@ COPY --from=builder /app/.venv /app/.venv
 # Copy source code
 COPY src/ ./src/
 COPY app.py ./
+COPY .streamlit/ ./.streamlit/
 
 # Copy env file (overrideable via Docker secrets or env vars)
 COPY .env.example ./.env
@@ -41,6 +43,8 @@ ENV PYTHONPATH="/app"
 ENV PYTHONUNBUFFERED=1
 ENV STREAMLIT_SERVER_PORT=8501
 ENV STREAMLIT_SERVER_ADDRESS=0.0.0.0
+# Disable Streamlit's file watcher to prevent torchvision introspection warnings
+ENV STREAMLIT_SERVER_FILE_WATCHER_TYPE=none
 
 # Create directories that the application needs at runtime
 RUN mkdir -p /app/data/uploads /app/data

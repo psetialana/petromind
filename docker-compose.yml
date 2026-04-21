@@ -1,4 +1,4 @@
-version: "3.9"
+# docker-compose.yml – PetroMind single-service deployment
 
 services:
   petromind:
@@ -9,7 +9,7 @@ services:
     container_name: petromind-app
     restart: unless-stopped
     ports:
-      - "8501:8501"
+      - "8505:8501"
     environment:
       # vLLM endpoint — override with your actual values
       - VLLM_BASE_URL=${VLLM_BASE_URL:-http://host.docker.internal:7009/v1}
@@ -29,6 +29,8 @@ services:
       - TOP_K_RESULTS=5
       # Logging
       - LOG_LEVEL=INFO
+      # UI
+      - STREAMLIT_SERVER_FILE_WATCHER_TYPE=none
     volumes:
       # Persist vector store and uploads between restarts
       - petromind-data:/app/data
